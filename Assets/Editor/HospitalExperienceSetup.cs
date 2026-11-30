@@ -15,7 +15,6 @@ public static class HospitalExperienceSetup
     public static void BuildPlayableExperience()
     {
         HospitalAnimationSetup.AttachAnimations();
-        HospitalWardEntitiesBuilder.BuildWardEntities();
         ApplyLyingPose();
         FixPillBottle();
 
