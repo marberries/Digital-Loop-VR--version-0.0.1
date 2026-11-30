@@ -16,10 +16,12 @@ namespace DigitalCurtain.Hospital
         public AudioClip panicBreathOverride;
 
         [Header("Breathing Motion & Timing")]
+        public float breathCycleSpeed = 2.0f;
         public float calmBreathingRate = 0.25f;
         public float panicBreathingRate = 0.68f;
-        public float verticalAmplitude = 0.014f;
-        public float pitchAmplitude = 0.95f;
+        [Range(0f, 0.05f)]
+        public float verticalAmplitude = 0.02f;
+        public float pitchAmplitude = 0.0f;
 
         [Header("Narrative Pacing")]
         [Tooltip("The doctors only start moving after the story beats landed.")]
@@ -57,6 +59,8 @@ namespace DigitalCurtain.Hospital
         public Transform handlerTorso;
         public Transform handlerLeftArm;
         public Transform handlerRightArm;
+        public Transform handlerLeftHand;
+        public Transform handlerRightHand;
         public Transform playerLeftArm;
         public Transform playerRightArm;
         public ECGMonitorController ecgMonitor;
@@ -75,7 +79,6 @@ namespace DigitalCurtain.Hospital
         private Vector3 _initialLocalPos;
         private Quaternion _initialLocalRot;
         private float _elapsed;
-        private float _breathPhase;
         private bool _lastInhaleTriggered;
 
         private bool _sequenceTriggered;
@@ -227,17 +230,12 @@ namespace DigitalCurtain.Hospital
                 }
             }
 
-            float currentRate = _sequenceTriggered
-                ? Mathf.Lerp(calmBreathingRate, panicBreathingRate, Mathf.Clamp01(_seqTime / 4.5f))
-                : calmBreathingRate;
+            // Pure low-frequency sine wave physiological breathing (Y-axis only)
+            float cycleSpeed = this.breathCycleSpeed > 0.01f ? this.breathCycleSpeed : 2.0f; // 2 seconds per full cycle (0.5 Hz)
+            float clampedAmplitude = Mathf.Clamp(this.verticalAmplitude, 0f, 0.05f); // Very small amplitude, do not exceed 0.05
+            float breathOffset = Mathf.Sin(Time.time * Mathf.PI * 2f / cycleSpeed) * clampedAmplitude;
 
-            _breathPhase += Time.deltaTime * currentRate;
-            float cycle = _breathPhase % 1.0f;
-            float wave = cycle < 0.35f
-                ? Mathf.Sin((cycle / 0.35f) * Mathf.PI * 0.5f)
-                : Mathf.Cos(((cycle - 0.35f) / 0.65f) * Mathf.PI * 0.5f);
-            wave = (wave - 0.4f) * 1.5f;
-
+            float cycle = (Time.time / cycleSpeed) % 1.0f;
             if (cycle < 0.10f && !_lastInhaleTriggered)
             {
                 _lastInhaleTriggered = true;
@@ -248,7 +246,6 @@ namespace DigitalCurtain.Hospital
                 _lastInhaleTriggered = false;
             }
 
-            float ampScale = _sequenceTriggered ? 1.35f : 1.0f;
             Vector3 struggleOffset = Vector3.zero;
             Vector3 struggleEuler = Vector3.zero;
 
@@ -265,10 +262,12 @@ namespace DigitalCurtain.Hospital
                 struggleEuler = new Vector3(shakeX * struggleRotationShake * strength, shakeRoll * struggleRotationShake * strength, shakeRoll * struggleRotationShake * 0.6f * strength);
             }
 
-            transform.localPosition = _initialLocalPos + new Vector3(0f, wave * verticalAmplitude * ampScale, 0f) + struggleOffset;
-            transform.localRotation = _initialLocalRot * Quaternion.Euler(-wave * pitchAmplitude * ampScale + struggleEuler.x, struggleEuler.y, struggleEuler.z);
+            // Apply breathing offset to camera local position on the Y axis only
+            transform.localPosition = _initialLocalPos + new Vector3(0f, breathOffset, 0f) + struggleOffset;
+            transform.localRotation = _initialLocalRot * Quaternion.Euler(struggleEuler.x, struggleEuler.y, struggleEuler.z);
 
-            UpdatePlayerArms(wave);
+            float normalizedWave = clampedAmplitude > 0.0001f ? breathOffset / clampedAmplitude : 0f;
+            UpdatePlayerArms(normalizedWave);
 
             UpdateMonologue(_elapsed);
 
@@ -410,23 +409,23 @@ namespace DigitalCurtain.Hospital
 
         private void RunHandlerAndVisorSequence()
         {
+            if (handlerRoot == null || _cam == null) return;
+
+            // Phase 0: Doctor approaches the bed holding the headset
             if (_seqTime <= 1.6f)
             {
                 float approach = Mathf.SmoothStep(0f, 1f, _seqTime / 1.6f);
 
-                if (handlerRoot != null)
-                {
-                    handlerRoot.position = Vector3.Lerp(
-                        new Vector3(-2.55f, 0f, -1.55f),
-                        new Vector3(-1.50f, 0f, -2.15f),
-                        approach
-                    );
-                    handlerRoot.rotation = Quaternion.Slerp(
-                        Quaternion.Euler(0f, 160f, 0f),
-                        Quaternion.Euler(0f, 180f, 0f),
-                        approach
-                    );
-                }
+                handlerRoot.position = Vector3.Lerp(
+                    new Vector3(-2.55f, 0f, -1.55f),
+                    new Vector3(-1.50f, 0f, -2.15f),
+                    approach
+                );
+                handlerRoot.rotation = Quaternion.Slerp(
+                    Quaternion.Euler(0f, 160f, 0f),
+                    Quaternion.Euler(0f, 180f, 0f),
+                    approach
+                );
 
                 if (handlerTorso != null)
                 {
@@ -437,23 +436,24 @@ namespace DigitalCurtain.Hospital
                 return;
             }
 
-            if (_seqTime <= 3.2f)
+            // Phase 1: Doctor raises arms smoothly to ready the headset
+            if (_seqTime <= 3.0f)
             {
-                float t = Mathf.SmoothStep(0f, 1f, (_seqTime - 1.6f) / 1.6f);
+                float raiseT = Mathf.SmoothStep(0f, 1f, (_seqTime - 1.6f) / 1.4f);
 
                 if (handlerTorso != null)
                 {
-                    handlerTorso.localRotation = Quaternion.Euler(Mathf.Lerp(14f, 34f, t), 0f, 0f);
+                    handlerTorso.localRotation = Quaternion.Euler(Mathf.Lerp(14f, 28f, raiseT), 0f, 0f);
                 }
 
                 if (handlerLeftArm != null)
                 {
-                    handlerLeftArm.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -70f, t), 15f, -10f);
+                    handlerLeftArm.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -70f, raiseT), 15f, -10f);
                 }
 
                 if (handlerRightArm != null)
                 {
-                    handlerRightArm.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -70f, t), -15f, 10f);
+                    handlerRightArm.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, -70f, raiseT), -15f, 10f);
                 }
 
                 if (headsetAssembly != null)
@@ -465,31 +465,57 @@ namespace DigitalCurtain.Hospital
                         _headsetStartRotation = headsetAssembly.rotation;
                     }
 
-                    // The visor turns to the player early, then slides onto the face late:
-                    // it reads as "he is about to put it on" instead of a box flying at the lens.
-                    float rotationT = Mathf.Pow(t, 0.45f);
-                    float positionT = Mathf.Pow(t, 1.5f);
+                    Vector3 readyPos = handlerRoot.position + Vector3.up * 1.2f + handlerRoot.forward * 0.3f;
+                    Quaternion readyRot = Quaternion.LookRotation(handlerRoot.forward);
+                    headsetAssembly.position = Vector3.Lerp(_headsetStartPosition, readyPos, raiseT);
+                    headsetAssembly.rotation = Quaternion.Slerp(_headsetStartRotation, readyRot, raiseT);
+                }
 
-                    Vector3 endPos = transform.position + transform.forward * 0.1f;
-                    headsetAssembly.position = Vector3.Lerp(_headsetStartPosition, endPos, positionT);
-                    headsetAssembly.rotation = Quaternion.Slerp(_headsetStartRotation, transform.rotation, rotationT);
+                return;
+            }
 
-                    if (t >= 0.94f && !_clampSoundPlayed)
+            // Phase 2: Headset moves smoothly to player's face (Mathf.SmoothStep, no teleport)
+            if (_seqTime <= 5.5f)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, (_seqTime - 3.0f) / 2.5f);
+
+                if (handlerTorso != null)
+                {
+                    handlerTorso.localRotation = Quaternion.Euler(Mathf.Lerp(28f, 36f, t), 0f, 0f);
+                }
+
+                if (handlerLeftArm != null)
+                {
+                    handlerLeftArm.localRotation = Quaternion.Euler(Mathf.Lerp(-70f, -82f, t), 15f, -10f);
+                }
+
+                if (handlerRightArm != null)
+                {
+                    handlerRightArm.localRotation = Quaternion.Euler(Mathf.Lerp(-70f, -82f, t), -15f, 10f);
+                }
+
+                if (headsetAssembly != null)
+                {
+                    Vector3 startPos = handlerRoot.position + Vector3.up * 1.2f + handlerRoot.forward * 0.3f;
+                    Vector3 endPos = _cam.transform.position + _cam.transform.forward * 0.15f;
+                    headsetAssembly.position = Vector3.Lerp(startPos, endPos, t);
+                    headsetAssembly.rotation = Quaternion.Slerp(Quaternion.LookRotation(handlerRoot.forward), _cam.transform.rotation, t);
+                }
+
+                if (t >= 0.85f)
+                {
+                    if (blackoutImage != null)
+                    {
+                        float fadeAlpha = Mathf.InverseLerp(0.85f, 1.0f, t);
+                        blackoutImage.color = new Color(0f, 0f, 0f, fadeAlpha);
+                    }
+
+                    if (t >= 0.92f && !_clampSoundPlayed)
                     {
                         _clampSoundPlayed = true;
                         if (_sfxAudio != null && _clampClip != null)
                         {
                             _sfxAudio.PlayOneShot(_clampClip);
-                        }
-                    }
-
-                    if (t >= 0.9f)
-                    {
-                        headsetAssembly.gameObject.SetActive(false);
-
-                        if (blackoutImage != null)
-                        {
-                            blackoutImage.color = Color.Lerp(blackoutImage.color, Color.black, Time.deltaTime * 4f);
                         }
                     }
                 }
@@ -518,7 +544,7 @@ namespace DigitalCurtain.Hospital
                 }
             }
 
-            float insideTime = _seqTime - 3.2f;
+            float insideTime = _seqTime - 5.5f;
 
             if (insideTime < 3.4f)
             {
@@ -566,9 +592,13 @@ namespace DigitalCurtain.Hospital
 
         private void PositionHeadsetInHandlerHands()
         {
-            if (headsetAssembly == null || handlerLeftArm == null || handlerRightArm == null) return;
-            Vector3 midHands = (handlerLeftArm.position + handlerRightArm.position) * 0.5f;
-            headsetAssembly.position = midHands + handlerRoot.forward * 0.24f + Vector3.up * 0.04f;
+            if (headsetAssembly == null || handlerRoot == null) return;
+            Transform left = handlerLeftHand != null ? handlerLeftHand : handlerLeftArm;
+            Transform right = handlerRightHand != null ? handlerRightHand : handlerRightArm;
+            if (left == null || right == null) return;
+
+            Vector3 midHands = (left.position + right.position) * 0.5f;
+            headsetAssembly.position = midHands + handlerRoot.forward * 0.14f + Vector3.up * 0.04f;
             headsetAssembly.rotation = Quaternion.LookRotation(handlerRoot.forward, Vector3.up);
         }
 

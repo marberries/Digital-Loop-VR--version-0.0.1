@@ -74,6 +74,32 @@ public static class HospitalExperienceSetup
         Debug.Log("[HospitalExperienceSetup] Playable experience ready.\n" + DescribeWiring(intro) + "\nScene: " + EditorSceneManager.GetActiveScene().path);
     }
 
+    public static void BuildAndSaveHospitalSceneBatch()
+    {
+        const string scenePath = "Assets/24 nov haha67.unity";
+        EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+        HospitalPropsAndTerminalBuilder.BuildPropsAndTerminal();
+        BuildPlayableExperience();
+
+        GameObject xrOrigin = GameObject.Find("XR Origin (VR)");
+        GameObject lead = GameObject.Find("Entity_Doctor_Lead");
+        int fingerCount = 0;
+        if (lead != null)
+        {
+            string[] fingerNames = { "Thumb", "Index", "Middle", "Ring", "Little" };
+            Transform[] children = lead.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; i++)
+            {
+                for (int f = 0; f < fingerNames.Length; f++)
+                {
+                    if (children[i].name == fingerNames[f]) fingerCount++;
+                }
+            }
+        }
+
+        Debug.Log($"[BatchVerify] XROrigin pos={(xrOrigin != null ? xrOrigin.transform.position.ToString("F2") : "null")} rot={(xrOrigin != null ? xrOrigin.transform.rotation.eulerAngles.ToString("F1") : "null")} LeadDoctorFingers={fingerCount}");
+    }
+
     private static Transform[] CollectWardEntities()
     {
         WardEntityIdle[] idles = Object.FindObjectsByType<WardEntityIdle>(FindObjectsInactive.Exclude);
@@ -91,9 +117,8 @@ public static class HospitalExperienceSetup
         if (look == null) look = cameraOffset.gameObject.AddComponent<PatientLookController>();
 
         look.sensitivity = 2.2f;
-        // The rig is tilted 75 degrees (lying on the bed). The head sits 60 degrees back
-        // against that tilt, so the default eye line rests ~15 degrees down towards the feet.
-        look.basePitch = -55f;
+        // XR Origin sits at 65 deg pitch on the bed; resting head angle -58 deg keeps gaze forward toward terminal/cabinet.
+        look.basePitch = -58f;
         look.minPitch = -35f;
         look.maxPitch = 35f;
         look.lockCursor = true;
@@ -174,13 +199,19 @@ public static class HospitalExperienceSetup
             return;
         }
 
-        // The player is strapped to the bed: the rig sits on the mattress, head on the pillow,
-        // and the view is tilted forward so the patient sees their own body and the ward beyond.
-        origin.transform.position = new Vector3(-1.5f, 0.78f, -4.0f);
-        origin.transform.rotation = Quaternion.Euler(75f, 0f, 0f);
+        // Position XR Origin above the bed, looking forward towards the cabinet/terminal
+        origin.transform.position = new Vector3(-1.5f, 0.65f, -3.2f);
+        origin.transform.rotation = Quaternion.Euler(65f, 0f, 0f);
+
+        var originComp = origin.GetComponent<Unity.XR.CoreUtils.XROrigin>();
+        if (originComp != null)
+        {
+            originComp.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Device;
+            originComp.CameraYOffset = 0f;
+        }
 
         offset.transform.localPosition = Vector3.zero;
-        offset.transform.localRotation = Quaternion.identity;
+        offset.transform.localRotation = Quaternion.Euler(-58f, 0f, 0f);
 
         mainCamera.transform.localPosition = Vector3.zero;
         mainCamera.transform.localRotation = Quaternion.identity;

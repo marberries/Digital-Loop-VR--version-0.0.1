@@ -262,20 +262,28 @@ public class HospitalPropsAndTerminalBuilder : EditorWindow
 
     private static void SetupPatientCamera()
     {
+        // Find XR Origin (not Main Camera)
         GameObject xrOrigin = GameObject.Find("XR Origin (VR)");
         GameObject cameraOffset = GameObject.Find("Camera Offset");
         GameObject mainCamera = GameObject.Find("Main Camera");
 
         if (xrOrigin != null)
         {
-            // Shifted left and slightly higher for a wider diagonal view of the bed, hands, terminal, and '?' handler
-            xrOrigin.transform.position = new Vector3(-1.82f, 1.12f, -4.32f);
-            xrOrigin.transform.rotation = Quaternion.Euler(13f, 11f, 0f);
+            // Position above the bed, looking forward towards the cabinet/terminal
+            xrOrigin.transform.position = new Vector3(-1.5f, 0.65f, -3.2f);
+            xrOrigin.transform.rotation = Quaternion.Euler(65f, 0f, 0f); // Tilt up slightly
+
+            var originComp = xrOrigin.GetComponent<Unity.XR.CoreUtils.XROrigin>();
+            if (originComp != null)
+            {
+                originComp.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Device;
+                originComp.CameraYOffset = 0f;
+            }
         }
         if (cameraOffset != null)
         {
             cameraOffset.transform.localPosition = Vector3.zero;
-            cameraOffset.transform.localRotation = Quaternion.identity;
+            cameraOffset.transform.localRotation = Quaternion.Euler(-58f, 0f, 0f);
         }
         if (mainCamera != null)
         {

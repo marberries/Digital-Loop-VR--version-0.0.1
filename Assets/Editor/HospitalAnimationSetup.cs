@@ -151,63 +151,7 @@ public class HospitalAnimationSetup : EditorWindow
         GameObject existing = GameObject.Find("Mysterious_Handler");
         if (existing != null) DestroyImmediate(existing);
 
-        Material coatMat = HospitalMaterials.CreateMaterial("Handler_Coat_Mat", new Color(0.08f, 0.09f, 0.11f), 0.25f, 0.05f);
-        Material gloveMat = HospitalMaterials.CreateMaterial("Handler_Glove_Mat", new Color(0.14f, 0.15f, 0.17f), 0.45f, 0.1f);
-        Material maskMat = HospitalMaterials.CreateMaterial("Handler_Mask_Mat", new Color(0.03f, 0.03f, 0.04f), 0.85f, 0.6f);
-        Material qMarkGlowMat = HospitalMaterials.CreateEmissiveMaterial(
-            "Handler_QuestionMark_Mat",
-            new Color(0.95f, 0.96f, 1.0f),
-            new Color(0.85f, 0.95f, 1.0f),
-            3.8f
-        );
-
-        GameObject root = new GameObject("Mysterious_Handler");
-        root.transform.position = new Vector3(-2.32f, 0f, -3.72f);
-        root.transform.rotation = Quaternion.Euler(0f, 122f, 0f);
-        intro.handlerRoot = root.transform;
-
-        BuildPart(root.transform, "Handler_LowerCoat", PrimitiveType.Cylinder, new Vector3(0f, 0.55f, 0f), Vector3.zero, new Vector3(0.38f, 0.55f, 0.32f), coatMat);
-
-        GameObject torso = new GameObject("Handler_Torso");
-        torso.transform.SetParent(root.transform);
-        torso.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-        torso.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
-        intro.handlerTorso = torso.transform;
-
-        BuildPart(torso.transform, "Torso_Chest", PrimitiveType.Capsule, new Vector3(0f, 0.28f, 0f), Vector3.zero, new Vector3(0.42f, 0.34f, 0.26f), coatMat);
-        BuildPart(torso.transform, "Torso_Collar", PrimitiveType.Cylinder, new Vector3(0f, 0.56f, 0f), Vector3.zero, new Vector3(0.22f, 0.06f, 0.22f), coatMat);
-
-        GameObject head = new GameObject("Handler_Head");
-        head.transform.SetParent(torso.transform);
-        head.transform.localPosition = new Vector3(0f, 0.74f, 0.02f);
-        head.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
-
-        BuildPart(head.transform, "Head_Mask_Shell", PrimitiveType.Sphere, Vector3.zero, Vector3.zero, new Vector3(0.23f, 0.28f, 0.25f), maskMat);
-
-        BuildPart(head.transform, "QMark_Hook_Left",   PrimitiveType.Sphere, new Vector3(-0.036f,  0.048f, 0.118f), Vector3.zero, new Vector3(0.024f, 0.028f, 0.018f), qMarkGlowMat);
-        BuildPart(head.transform, "QMark_Hook_Top",    PrimitiveType.Sphere, new Vector3( 0.000f,  0.068f, 0.123f), Vector3.zero, new Vector3(0.048f, 0.022f, 0.018f), qMarkGlowMat);
-        BuildPart(head.transform, "QMark_Hook_Right",  PrimitiveType.Sphere, new Vector3( 0.036f,  0.046f, 0.118f), Vector3.zero, new Vector3(0.024f, 0.032f, 0.018f), qMarkGlowMat);
-        BuildPart(head.transform, "QMark_Curve_Mid",   PrimitiveType.Cube,   new Vector3( 0.016f,  0.016f, 0.122f), new Vector3(0f, 0f, 42f), new Vector3(0.020f, 0.046f, 0.016f), qMarkGlowMat);
-        BuildPart(head.transform, "QMark_Stem_Vert",   PrimitiveType.Cube,   new Vector3( 0.000f, -0.014f, 0.124f), Vector3.zero, new Vector3(0.020f, 0.034f, 0.016f), qMarkGlowMat);
-        BuildPart(head.transform, "QMark_Bottom_Dot",  PrimitiveType.Sphere, new Vector3( 0.000f, -0.054f, 0.123f), Vector3.zero, new Vector3(0.024f, 0.024f, 0.018f), qMarkGlowMat);
-
-        GameObject armL = new GameObject("Handler_Arm_L");
-        armL.transform.SetParent(torso.transform);
-        armL.transform.localPosition = new Vector3(-0.23f, 0.48f, 0.02f);
-        armL.transform.localRotation = Quaternion.Euler(-42f, 14f, -10f);
-        intro.handlerLeftArm = armL.transform;
-        BuildPart(armL.transform, "UpperArm_L", PrimitiveType.Capsule, new Vector3(0f, -0.16f, 0f), Vector3.zero, new Vector3(0.11f, 0.18f, 0.11f), coatMat);
-        BuildPart(armL.transform, "Forearm_L",  PrimitiveType.Capsule, new Vector3(0.04f, -0.34f, 0.12f), new Vector3(45f, 0f, -12f), new Vector3(0.095f, 0.17f, 0.095f), coatMat);
-        BuildPart(armL.transform, "Hand_L",     PrimitiveType.Sphere,  new Vector3(0.08f, -0.45f, 0.24f), Vector3.zero, new Vector3(0.085f, 0.065f, 0.10f), gloveMat);
-
-        GameObject armR = new GameObject("Handler_Arm_R");
-        armR.transform.SetParent(torso.transform);
-        armR.transform.localPosition = new Vector3(0.23f, 0.48f, 0.02f);
-        armR.transform.localRotation = Quaternion.Euler(-42f, -14f, 10f);
-        intro.handlerRightArm = armR.transform;
-        BuildPart(armR.transform, "UpperArm_R", PrimitiveType.Capsule, new Vector3(0f, -0.16f, 0f), Vector3.zero, new Vector3(0.11f, 0.18f, 0.11f), coatMat);
-        BuildPart(armR.transform, "Forearm_R",  PrimitiveType.Capsule, new Vector3(-0.04f, -0.34f, 0.12f), new Vector3(45f, 0f, 12f), new Vector3(0.095f, 0.17f, 0.095f), coatMat);
-        BuildPart(armR.transform, "Hand_R",     PrimitiveType.Sphere,  new Vector3(-0.08f, -0.45f, 0.24f), Vector3.zero, new Vector3(0.085f, 0.065f, 0.10f), gloveMat);
+        HospitalWardEntitiesBuilder.BuildAllThreeQuestionMarkEntities(intro);
     }
 
     private static void BuildPlayerFirstPersonArms(Transform cameraParent, PatientBreathingAndIntro intro)
