@@ -165,6 +165,8 @@ namespace DigitalCurtain.Hospital
 
             if (handlerRoot != null)
             {
+                if (handlerLeftHand == null) handlerLeftHand = FindDescendantByName(handlerRoot, "LeftHand");
+                if (handlerRightHand == null) handlerRightHand = FindDescendantByName(handlerRoot, "RightHand");
                 handlerRoot.position = new Vector3(-2.55f, 0f, -1.55f);
                 handlerRoot.rotation = Quaternion.Euler(0f, 160f, 0f);
                 handlerRoot.gameObject.SetActive(false);
@@ -593,13 +595,27 @@ namespace DigitalCurtain.Hospital
         private void PositionHeadsetInHandlerHands()
         {
             if (headsetAssembly == null || handlerRoot == null) return;
-            Transform left = handlerLeftHand != null ? handlerLeftHand : handlerLeftArm;
-            Transform right = handlerRightHand != null ? handlerRightHand : handlerRightArm;
-            if (left == null || right == null) return;
-
-            Vector3 midHands = (left.position + right.position) * 0.5f;
-            headsetAssembly.position = midHands + handlerRoot.forward * 0.14f + Vector3.up * 0.04f;
+            if (handlerLeftHand != null && handlerRightHand != null)
+            {
+                Vector3 midHands = (handlerLeftHand.position + handlerRightHand.position) * 0.5f;
+                headsetAssembly.position = midHands + handlerRoot.forward * 0.08f + Vector3.up * 0.02f;
+            }
+            else
+            {
+                headsetAssembly.position = handlerRoot.position + Vector3.up * 1.12f + handlerRoot.forward * 0.36f;
+            }
             headsetAssembly.rotation = Quaternion.LookRotation(handlerRoot.forward, Vector3.up);
+        }
+
+        private static Transform FindDescendantByName(Transform root, string targetName)
+        {
+            if (root == null) return null;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].name == targetName) return all[i];
+            }
+            return null;
         }
 
         private void RenderStaticAndGlitchFrame(float t)
