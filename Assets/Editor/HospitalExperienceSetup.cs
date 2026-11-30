@@ -117,8 +117,8 @@ public static class HospitalExperienceSetup
         if (look == null) look = cameraOffset.gameObject.AddComponent<PatientLookController>();
 
         look.sensitivity = 2.2f;
-        // XR Origin sits at 65 deg pitch on the bed; resting head angle -58 deg keeps gaze forward toward terminal/cabinet.
-        look.basePitch = -58f;
+        // XR Origin sits at 65 deg pitch on the bed; resting head angle -75 deg tilts gaze ~10 deg up toward terminal/cabinet/doctors.
+        look.basePitch = -75f;
         look.minPitch = -35f;
         look.maxPitch = 35f;
         look.lockCursor = true;
@@ -211,7 +211,7 @@ public static class HospitalExperienceSetup
         }
 
         offset.transform.localPosition = Vector3.zero;
-        offset.transform.localRotation = Quaternion.Euler(-58f, 0f, 0f);
+        offset.transform.localRotation = Quaternion.Euler(-75f, 0f, 0f);
 
         mainCamera.transform.localPosition = Vector3.zero;
         mainCamera.transform.localRotation = Quaternion.identity;

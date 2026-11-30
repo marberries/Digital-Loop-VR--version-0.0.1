@@ -283,7 +283,7 @@ public class HospitalPropsAndTerminalBuilder : EditorWindow
         if (cameraOffset != null)
         {
             cameraOffset.transform.localPosition = Vector3.zero;
-            cameraOffset.transform.localRotation = Quaternion.Euler(-58f, 0f, 0f);
+            cameraOffset.transform.localRotation = Quaternion.Euler(-75f, 0f, 0f);
         }
         if (mainCamera != null)
         {
