@@ -94,6 +94,8 @@ namespace DigitalCurtain.Hospital
         private float _unease;
         private float _gazeDwell;
         private Transform _gazeTarget;
+        private Transform _handlerLeftLeg;
+        private Transform _handlerRightLeg;
         private readonly List<Transform> _gazeTargets = new List<Transform>();
 
         public float Unease => _unease;
@@ -155,7 +157,7 @@ namespace DigitalCurtain.Hospital
             _staticAudio.spatialBlend = 0f;
             _staticAudio.loop = true;
 
-            _generatedCalmBreath = GenerateCleanHumanBreathing("Calm_Breath", 3.8f, false);
+            _generatedCalmBreath = GenerateCleanHumanBreathing("Calm_Breath", 1.9f, false);
             _generatedPanicBreath = GenerateCleanHumanBreathing("Panic_Breath", 1.45f, true);
             _clampClip = GenerateHeadsetClampClip();
             _staticGlitchClip = GenerateStaticInterferenceClip();
@@ -169,6 +171,8 @@ namespace DigitalCurtain.Hospital
             {
                 if (handlerLeftHand == null) handlerLeftHand = FindDescendantByName(handlerRoot, "LeftHand");
                 if (handlerRightHand == null) handlerRightHand = FindDescendantByName(handlerRoot, "RightHand");
+                _handlerLeftLeg = FindDescendantByName(handlerRoot, "LeftUpperLeg");
+                _handlerRightLeg = FindDescendantByName(handlerRoot, "RightUpperLeg");
                 handlerRoot.position = new Vector3(-2.55f, 0f, -1.55f);
                 handlerRoot.rotation = Quaternion.Euler(0f, 160f, 0f);
                 handlerRoot.gameObject.SetActive(false);
@@ -444,6 +448,10 @@ namespace DigitalCurtain.Hospital
                     handlerTorso.localRotation = Quaternion.Euler(Mathf.Lerp(6f, 14f, approach), 0f, 0f);
                 }
 
+                float stride = Mathf.Sin(approach * Mathf.PI * 3f) * 18f * (1f - approach * 0.5f);
+                if (_handlerLeftLeg != null) _handlerLeftLeg.localRotation = Quaternion.Euler(stride, 0f, 0f);
+                if (_handlerRightLeg != null) _handlerRightLeg.localRotation = Quaternion.Euler(-stride, 0f, 0f);
+
                 PositionHeadsetInHandlerHands();
                 return;
             }
@@ -452,6 +460,8 @@ namespace DigitalCurtain.Hospital
             if (_seqTime <= 3.0f)
             {
                 float raiseT = Mathf.SmoothStep(0f, 1f, (_seqTime - 1.6f) / 1.4f);
+                if (_handlerLeftLeg != null) _handlerLeftLeg.localRotation = Quaternion.Slerp(_handlerLeftLeg.localRotation, Quaternion.identity, raiseT);
+                if (_handlerRightLeg != null) _handlerRightLeg.localRotation = Quaternion.Slerp(_handlerRightLeg.localRotation, Quaternion.identity, raiseT);
 
                 if (handlerTorso != null)
                 {
