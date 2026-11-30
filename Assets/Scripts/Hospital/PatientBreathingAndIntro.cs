@@ -78,6 +78,7 @@ namespace DigitalCurtain.Hospital
         private Camera _cam;
         private Vector3 _initialLocalPos;
         private Quaternion _initialLocalRot;
+        private Vector3 _initialParentLocalPos;
         private float _elapsed;
         private bool _lastInhaleTriggered;
 
@@ -142,6 +143,7 @@ namespace DigitalCurtain.Hospital
 
             _initialLocalPos = transform.localPosition;
             _initialLocalRot = transform.localRotation;
+            _initialParentLocalPos = transform.parent != null ? transform.parent.localPosition : Vector3.zero;
 
             _breathAudio = gameObject.AddComponent<AudioSource>();
             _breathAudio.spatialBlend = 0f;
@@ -265,8 +267,16 @@ namespace DigitalCurtain.Hospital
             }
 
             // Apply breathing offset to camera local position on the Y axis only
-            transform.localPosition = _initialLocalPos + new Vector3(0f, breathOffset, 0f) + struggleOffset;
-            transform.localRotation = _initialLocalRot * Quaternion.Euler(struggleEuler.x, struggleEuler.y, struggleEuler.z);
+            // In active XR, TrackedPoseDriver owns Main Camera localPosition, so offset Camera Offset on Y instead.
+            if (XRSettings.isDeviceActive && transform.parent != null)
+            {
+                transform.parent.localPosition = _initialParentLocalPos + new Vector3(0f, breathOffset, 0f);
+            }
+            else
+            {
+                transform.localPosition = _initialLocalPos + new Vector3(0f, breathOffset, 0f) + struggleOffset;
+                transform.localRotation = _initialLocalRot * Quaternion.Euler(struggleEuler.x, struggleEuler.y, struggleEuler.z);
+            }
 
             float normalizedWave = clampedAmplitude > 0.0001f ? breathOffset / clampedAmplitude : 0f;
             UpdatePlayerArms(normalizedWave);
