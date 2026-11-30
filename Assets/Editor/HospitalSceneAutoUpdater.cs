@@ -32,7 +32,9 @@ public static class HospitalSceneAutoUpdater
             return;
         }
 
-        bool needsDoctorUpgrade = GameObject.Find("Chest_Cube") != null || GameObject.Find("Left_Index_Proximal") == null;
+        bool needsDoctorUpgrade = GameObject.Find("Chest_Cube") != null
+                                  || GameObject.Find("Left_Index_Proximal") == null
+                                  || GameObject.Find("Stethoscope_Chestpiece") == null;
         bool needsCameraUpgrade = Vector3.Distance(xrOrigin.transform.position, new Vector3(-1.5f, 0.65f, -3.2f)) > 0.05f
                                   || Quaternion.Angle(xrOrigin.transform.rotation, Quaternion.Euler(65f, 0f, 0f)) > 2f;
 

@@ -39,21 +39,22 @@ public static class HospitalWardEntitiesBuilder
         Material scrubShirtMat = HospitalMaterials.CreateMaterial("Doc_ScrubShirt_Mat", new Color(0.19f, 0.36f, 0.44f), 0.22f, 0f);
         Material skinMat = HospitalMaterials.CreateMaterial("Doc_Skin_Mat", new Color(0.82f, 0.65f, 0.55f), 0.32f, 0f);
         Material gloveMat = HospitalMaterials.CreateMaterial("Doc_Glove_Mat", new Color(0.76f, 0.88f, 0.94f), 0.38f, 0.02f);
+        Material chromeMat = HospitalMaterials.CreateMaterial("Hospital_Chrome_Mat", new Color(0.82f, 0.84f, 0.87f), 0.92f, 0.95f);
         Material qMarkGlowMat = HospitalMaterials.CreateEmissiveMaterial("Doc_QMark_Mat", Color.white, new Color(0.92f, 0.97f, 1.0f), 4.5f);
 
         DoctorMeshes meshes = BuildOrLoadDoctorMeshes();
 
         Transform lead = BuildAnatomicalDoctor(
             group.transform, "Entity_Doctor_Lead", new Vector3(-2.55f, 0f, -1.55f), new Vector3(0f, 160f, 0f),
-            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, qMarkGlowMat, meshes, true, intro);
+            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, chromeMat, qMarkGlowMat, meshes, true, intro);
 
         Transform nurse = BuildAnatomicalDoctor(
             group.transform, "Entity_Nurse_Monitor", new Vector3(-0.28f, 0f, -2.05f), new Vector3(0f, 215f, 0f),
-            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, qMarkGlowMat, meshes, false, null);
+            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, chromeMat, qMarkGlowMat, meshes, false, null);
 
         Transform observer = BuildAnatomicalDoctor(
             group.transform, "Entity_Doctor_Observer", new Vector3(-3.35f, 0f, -0.60f), new Vector3(0f, 140f, 0f),
-            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, qMarkGlowMat, meshes, false, null);
+            whiteCoatMat, darkPantsMat, shoeMat, scrubShirtMat, skinMat, gloveMat, chromeMat, qMarkGlowMat, meshes, false, null);
 
         if (intro != null)
         {
@@ -69,7 +70,7 @@ public static class HospitalWardEntitiesBuilder
     public static Transform BuildAnatomicalDoctor(
         Transform parent, string name, Vector3 worldPos, Vector3 eulerRot,
         Material coatMat, Material pantsMat, Material shoeMat, Material scrubMat,
-        Material skinMat, Material gloveMat, Material qMarkMat, DoctorMeshes meshes,
+        Material skinMat, Material gloveMat, Material chromeMat, Material qMarkMat, DoctorMeshes meshes,
         bool isLeadHandler, PatientBreathingAndIntro intro)
     {
         GameObject root = new GameObject(name);
@@ -94,6 +95,10 @@ public static class HospitalWardEntitiesBuilder
         AttachMesh(chest.transform, "Scrub_VNeck_Mesh", meshes.scrubInset, new Vector3(0f, 0.16f, 0.105f), Vector3.zero, Vector3.one, scrubMat);
         AttachMesh(chest.transform, "Coat_Collar_L", meshes.collar, new Vector3(-0.075f, 0.25f, 0.06f), new Vector3(16f, -18f, 18f), Vector3.one, coatMat);
         AttachMesh(chest.transform, "Coat_Collar_R", meshes.collar, new Vector3(0.075f, 0.25f, 0.06f), new Vector3(16f, 18f, -18f), Vector3.one, coatMat);
+        AttachMesh(chest.transform, "ID_Badge_Card", meshes.badge, new Vector3(0.11f, 0.13f, 0.135f), Vector3.zero, Vector3.one, gloveMat);
+        AttachMesh(chest.transform, "Stethoscope_Tube_L", meshes.stethTube, new Vector3(-0.082f, 0.14f, 0.115f), new Vector3(14f, 0f, -10f), Vector3.one, shoeMat);
+        AttachMesh(chest.transform, "Stethoscope_Tube_R", meshes.stethTube, new Vector3(0.082f, 0.14f, 0.115f), new Vector3(14f, 0f, 10f), Vector3.one, shoeMat);
+        AttachMesh(chest.transform, "Stethoscope_Chestpiece", meshes.stethDisk, new Vector3(-0.065f, 0.01f, 0.145f), new Vector3(90f, 0f, 0f), Vector3.one, chromeMat);
 
         GameObject neck = CreateBone(chest.transform, "Neck", new Vector3(0f, 0.31f, 0f), Vector3.zero);
         AttachMesh(neck.transform, "Neck_Mesh", meshes.neck, new Vector3(0f, 0.045f, 0f), Vector3.zero, Vector3.one, skinMat);
@@ -479,13 +484,16 @@ public static class HospitalWardEntitiesBuilder
         public Mesh forearm;
         public Mesh palm;
         public Mesh phalanx;
+        public Mesh badge;
+        public Mesh stethTube;
+        public Mesh stethDisk;
     }
 
     private static DoctorMeshes BuildOrLoadDoctorMeshes()
     {
         return new DoctorMeshes
         {
-            pelvis = SaveMeshAsset("DocMesh_Pelvis", CreateTaperedLimbMesh(0.185f, 0.145f, 0.16f, 0.12f, 0.18f, 1.35f, 0.9f)),
+            pelvis = SaveMeshAsset("DocMesh_Pelvis", CreateTaperedLimbMesh(0.185f, 0.145f, 0.22f, 0.08f, -0.14f, 1.35f, 0.9f)),
             waistCoat = SaveMeshAsset("DocMesh_WaistCoat", CreateTaperedTorsoMesh(0.20f, 0.14f, 0.18f, 0.125f, 0.22f, 0f)),
             chestCoat = SaveMeshAsset("DocMesh_ChestCoat", CreateTaperedTorsoMesh(0.18f, 0.125f, 0.24f, 0.135f, 0.34f, 0.01f)),
             scrubInset = SaveMeshAsset("DocMesh_ScrubInset", CreateWedgeMesh(0.11f, 0.16f, 0.03f)),
@@ -498,7 +506,10 @@ public static class HospitalWardEntitiesBuilder
             upperArm = SaveMeshAsset("DocMesh_UpperArm", CreateTaperedLimbMesh(0.066f, 0.052f, 0.28f, 0f, -0.28f, 1f, 1f)),
             forearm = SaveMeshAsset("DocMesh_Forearm", CreateTaperedLimbMesh(0.053f, 0.038f, 0.26f, 0f, -0.26f, 1f, 0.92f)),
             palm = SaveMeshAsset("DocMesh_Palm", CreateTaperedTorsoMesh(0.042f, 0.018f, 0.034f, 0.015f, 0.082f, 0f)),
-            phalanx = SaveMeshAsset("DocMesh_Phalanx", CreateTaperedLimbMesh(0.50f, 0.36f, 1.0f, 0f, -1.0f, 1f, 1f))
+            phalanx = SaveMeshAsset("DocMesh_Phalanx", CreateTaperedLimbMesh(0.50f, 0.36f, 1.0f, 0f, -1.0f, 1f, 1f)),
+            badge = SaveMeshAsset("DocMesh_Badge", CreateWedgeMesh(0.068f, 0.044f, 0.008f)),
+            stethTube = SaveMeshAsset("DocMesh_StethTube", CreateTaperedLimbMesh(0.011f, 0.010f, 0.28f, 0.14f, -0.14f, 1f, 1f)),
+            stethDisk = SaveMeshAsset("DocMesh_StethDisk", CreateTaperedLimbMesh(0.024f, 0.024f, 0.012f, 0.006f, -0.006f, 1f, 1f))
         };
     }
 
