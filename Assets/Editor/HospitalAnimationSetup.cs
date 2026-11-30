@@ -103,7 +103,7 @@ public class HospitalAnimationSetup : EditorWindow
             BuildDetailedNeuralHeadset(intro);
             BuildMysteriousQuestionMarkHandler(intro);
             BuildPlayerFirstPersonArms(mainCamera.transform, intro);
-            BuildVisorAndMonologueUI(intro);
+            BuildVisorAndMonologueUI(intro, cam);
             SetupPostProcessingVolume(intro);
 
             attachedCount++;
@@ -184,28 +184,68 @@ public class HospitalAnimationSetup : EditorWindow
             BuildPart(arm.transform, "Hospital_Wristband", PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.21f), new Vector3(90f, 0f, 0f), new Vector3(0.072f, 0.012f, 0.072f), bandMat);
         }
 
-        BuildPart(arm.transform, "Palm", PrimitiveType.Cube, new Vector3(0f, -0.005f, 0.27f), new Vector3(8f, 0f, 0f), new Vector3(0.066f, 0.024f, 0.078f), skinMat);
+        BuildPart(arm.transform, "Palm", PrimitiveType.Capsule, new Vector3(0f, -0.004f, 0.268f), new Vector3(94f, 0f, 0f), new Vector3(0.068f, 0.044f, 0.026f), skinMat);
 
+        string[] fingerNames = { "Little", "Ring", "Middle", "Index" };
+        float[] fingerLengths = { 0.046f, 0.056f, 0.062f, 0.056f };
         for (int f = 0; f < 4; f++)
         {
+            int orderedIdx = isLeft ? f : (3 - f);
             float fx = -0.024f + f * 0.016f;
-            BuildPart(arm.transform, $"Finger_{f + 1}", PrimitiveType.Capsule, new Vector3(fx, -0.014f, 0.325f), new Vector3(72f, 0f, 0f), new Vector3(0.013f, 0.026f, 0.013f), skinMat);
+            float totalLen = fingerLengths[orderedIdx];
+            float r = orderedIdx == 0 ? 0.011f : 0.0125f;
+
+            GameObject fingerRoot = new GameObject(fingerNames[orderedIdx]);
+            fingerRoot.transform.SetParent(arm.transform, false);
+            fingerRoot.transform.localPosition = new Vector3(fx, -0.008f, 0.302f);
+            fingerRoot.transform.localRotation = Quaternion.Euler(78f, 0f, 0f);
+
+            BuildPart(fingerRoot.transform, "Proximal", PrimitiveType.Capsule, new Vector3(0f, totalLen * 0.25f, 0f), Vector3.zero, new Vector3(r, totalLen * 0.28f, r), skinMat);
+            GameObject midJoint = new GameObject("Intermediate");
+            midJoint.transform.SetParent(fingerRoot.transform, false);
+            midJoint.transform.localPosition = new Vector3(0f, totalLen * 0.46f, 0f);
+            midJoint.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
+            BuildPart(midJoint.transform, "Segment", PrimitiveType.Capsule, new Vector3(0f, totalLen * 0.18f, 0f), Vector3.zero, new Vector3(r * 0.88f, totalLen * 0.20f, r * 0.88f), skinMat);
+
+            GameObject tipJoint = new GameObject("Distal");
+            tipJoint.transform.SetParent(midJoint.transform, false);
+            tipJoint.transform.localPosition = new Vector3(0f, totalLen * 0.34f, 0f);
+            tipJoint.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            BuildPart(tipJoint.transform, "Segment", PrimitiveType.Capsule, new Vector3(0f, totalLen * 0.13f, 0f), Vector3.zero, new Vector3(r * 0.78f, totalLen * 0.15f, r * 0.78f), skinMat);
         }
 
-        float thumbX = isLeft ? 0.038f : -0.038f;
-        BuildPart(arm.transform, "Thumb", PrimitiveType.Capsule, new Vector3(thumbX, -0.010f, 0.28f), new Vector3(68f, isLeft ? 25f : -25f, 0f), new Vector3(0.015f, 0.024f, 0.015f), skinMat);
+        float thumbX = isLeft ? 0.036f : -0.036f;
+        GameObject thumbRoot = new GameObject("Thumb");
+        thumbRoot.transform.SetParent(arm.transform, false);
+        thumbRoot.transform.localPosition = new Vector3(thumbX, -0.008f, 0.264f);
+        thumbRoot.transform.localRotation = Quaternion.Euler(68f, isLeft ? 28f : -28f, 0f);
+        BuildPart(thumbRoot.transform, "Proximal", PrimitiveType.Capsule, new Vector3(0f, 0.016f, 0f), Vector3.zero, new Vector3(0.014f, 0.018f, 0.014f), skinMat);
+        GameObject thumbTip = new GameObject("Distal");
+        thumbTip.transform.SetParent(thumbRoot.transform, false);
+        thumbTip.transform.localPosition = new Vector3(0f, 0.030f, 0f);
+        thumbTip.transform.localRotation = Quaternion.Euler(16f, 0f, 0f);
+        BuildPart(thumbTip.transform, "Segment", PrimitiveType.Capsule, new Vector3(0f, 0.012f, 0f), Vector3.zero, new Vector3(0.012f, 0.014f, 0.012f), skinMat);
 
         return arm.transform;
     }
 
-    private static void BuildVisorAndMonologueUI(PatientBreathingAndIntro intro)
+    private static void BuildVisorAndMonologueUI(PatientBreathingAndIntro intro, Camera targetCamera)
     {
         GameObject oldCanvas = GameObject.Find("Visor_And_Monologue_Canvas");
         if (oldCanvas != null) DestroyImmediate(oldCanvas);
 
         GameObject canvasObj = new GameObject("Visor_And_Monologue_Canvas");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (targetCamera != null)
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = targetCamera;
+            canvas.planeDistance = 0.08f;
+        }
+        else
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        }
         canvas.sortingOrder = 100;
 
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
